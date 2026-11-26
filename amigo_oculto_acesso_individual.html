@@ -1,0 +1,1500 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Amigo Oculto • Acesso Individual</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter & Plus Jakarta Sans -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            display: ['Plus Jakarta Sans', 'sans-serif'],
+          },
+          colors: {
+            ruby: {
+              500: '#E11D48',
+              600: '#BE123C',
+              700: '#9F1239',
+              800: '#881337',
+              900: '#4C0519',
+            }
+          },
+          animation: {
+            'float': 'float 3s ease-in-out infinite',
+            'pop': 'pop 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards',
+            'spin-slow': 'spin 4s linear infinite',
+          },
+          keyframes: {
+            float: {
+              '0%, 100%': { transform: 'translateY(0px)' },
+              '50%': { transform: 'translateY(-6px)' },
+            },
+            pop: {
+              '0%': { opacity: '0', transform: 'scale(0.9) translateY(10px)' },
+              '100%': { opacity: '1', transform: 'scale(1) translateY(0)' },
+            }
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    body {
+      background-color: #FFFBF5;
+      background-image:
+        radial-gradient(at 0% 0%, rgba(225, 29, 72, 0.08) 0px, transparent 50%),
+        radial-gradient(at 100% 0%, rgba(245, 158, 11, 0.11) 0px, transparent 50%),
+        radial-gradient(at 100% 100%, rgba(5, 150, 105, 0.08) 0px, transparent 50%);
+      min-height: 100vh;
+    }
+
+    .glass-card {
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(251, 191, 36, 0.3);
+      box-shadow: 0 20px 40px -15px rgba(159, 18, 57, 0.12), 0 4px 12px -2px rgba(0, 0, 0, 0.04);
+    }
+
+    ::-webkit-scrollbar {
+      width: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #E2E8F0;
+      border-radius: 9999px;
+    }
+  </style>
+</head>
+<body class="text-slate-800 antialiased selection:bg-rose-100 selection:text-rose-900 flex flex-col justify-between">
+
+  <!-- Canvas de Confetes Próprio (Zero dependências externas) -->
+  <canvas id="confetti-canvas" class="fixed inset-0 pointer-events-none z-50"></canvas>
+
+  <!-- Toast Flutuante -->
+  <div id="toast-container" class="fixed top-4 left-1/2 -translate-x-1/2 z-50 pointer-events-none flex flex-col items-center gap-2 w-full max-w-sm px-4"></div>
+
+  <!-- Cabeçalho -->
+  <header class="w-full max-w-2xl mx-auto px-4 pt-5 pb-2 flex items-center justify-between">
+    <div class="flex items-center gap-3">
+      <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-rose-600 to-rose-800 text-white flex items-center justify-center shadow-lg shadow-rose-600/25 shrink-0">
+        <!-- SVG Presente -->
+        <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M20 12v10H4V12M2 7h20v5H2V7zm10 0v15m0-15H7.5a2.5 2.5 0 1 1 0-5C11 2 12 7 12 7zm0 0h4.5a2.5 2.5 0 1 0 0-5C13 2 12 7 12 7z"/>
+        </svg>
+      </div>
+      <div>
+        <h1 class="font-display font-extrabold text-xl sm:text-2xl tracking-tight text-slate-900 leading-none">
+          Amigo Oculto
+        </h1>
+        <p class="text-xs sm:text-sm text-slate-500 font-medium mt-0.5">
+          Acesso Individual • Sem auto-sorteio
+        </p>
+      </div>
+    </div>
+
+    <!-- Navegação Rápida (visível quando não está em link travado) -->
+    <div id="header-actions" class="flex items-center gap-2">
+      <button
+        id="btn-switch-mode"
+        type="button"
+        onclick="toggleOrganizerPinMode()"
+        class="text-xs font-semibold text-slate-700 hover:text-rose-700 bg-white hover:bg-rose-50 border border-slate-200 hover:border-rose-200 px-3 py-2 rounded-xl transition-all flex items-center gap-1.5 shadow-sm"
+      >
+        <svg class="w-3.5 h-3.5 text-amber-600" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z"/>
+        </svg>
+        <span id="btn-switch-mode-label">Entrar com PIN</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Container Principal -->
+  <main class="w-full max-w-2xl mx-auto px-4 py-4 flex-grow flex flex-col justify-center">
+
+    <!-- ===================================================================== -->
+    <!-- MODO 1A: ORGANIZADOR - CONFIGURAÇÃO DO EVENTO E PARTICIPANTES         -->
+    <!-- ===================================================================== -->
+    <section id="view-organizer-setup" class="glass-card rounded-3xl p-5 sm:p-8 animate-pop">
+      <div class="mb-6">
+        <span class="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-rose-700 bg-rose-50 border border-rose-100 px-3 py-1 rounded-full mb-2">
+          Modo Organizador • Passo 1
+        </span>
+        <h2 class="font-display font-bold text-2xl text-slate-900">Criar Grupo de Amigo Oculto</h2>
+        <p class="text-sm text-slate-600 mt-1">
+          Configure o evento e gere links exclusivos (WhatsApp) e PINs de 4 dígitos para cada pessoa sortear no próprio celular.
+        </p>
+      </div>
+
+      <!-- Dados do Evento -->
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-5 p-4 bg-amber-50/60 border border-amber-200/70 rounded-2xl">
+        <div class="sm:col-span-2">
+          <label for="input-event-name" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
+            Nome do Evento / Grupo
+          </label>
+          <input
+            type="text"
+            id="input-event-name"
+            placeholder="Ex: Natal da Família Silva 2026"
+            class="w-full px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-rose-500/30 focus:border-rose-500"
+          />
+        </div>
+        <div>
+          <label for="input-gift-value" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
+            Valor Sugerido (Opcional)
+          </label>
+          <input
+            type="text"
+            id="input-gift-value"
+            placeholder="Ex: R$ 50 a R$ 80"
+            class="w-full px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-rose-500/30 focus:border-rose-500"
+          />
+        </div>
+      </div>
+
+      <!-- Adição de Participantes -->
+      <div class="space-y-2.5 mb-5">
+        <label for="input-participant-name" class="block text-xs font-bold text-slate-700 uppercase tracking-wider">
+          Adicionar Participantes (Mínimo 3)
+        </label>
+        <div class="flex flex-col sm:flex-row gap-2.5">
+          <div class="relative flex-grow">
+            <input
+              type="text"
+              id="input-participant-name"
+              placeholder="Digite um nome ou cole separados por vírgula..."
+              autocomplete="off"
+              class="w-full pl-4 pr-11 py-3 bg-slate-50 border border-slate-200 rounded-2xl text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-rose-500/30 focus:border-rose-500 focus:bg-white transition-all text-base"
+            />
+            <button
+              type="button"
+              onclick="toggleBulkModal()"
+              title="Colar lista em lote"
+              class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-rose-600 p-1.5 rounded-lg transition-colors"
+            >
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/>
+              </svg>
+            </button>
+          </div>
+          <button
+            type="button"
+            onclick="handleAddParticipant()"
+            class="px-5 py-3 bg-slate-900 hover:bg-slate-800 active:scale-[0.98] text-white font-semibold rounded-2xl transition-all flex items-center justify-center gap-2 shadow-md shrink-0"
+          >
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/>
+            </svg>
+            <span>Adicionar</span>
+          </button>
+        </div>
+        <div class="flex items-center justify-between text-xs text-slate-500 px-1">
+          <span>Pressione <strong>Enter</strong> para adicionar rápido</span>
+          <button type="button" onclick="toggleBulkModal()" class="text-rose-600 hover:text-rose-700 font-semibold hover:underline">
+            Colar lista completa
+          </button>
+        </div>
+      </div>
+
+      <!-- Lista de Participantes Cadastrados -->
+      <div class="flex items-center justify-between mb-2.5 pb-2 border-b border-slate-100">
+        <span class="text-sm font-semibold text-slate-700 flex items-center gap-2">
+          Participantes
+          <span id="org-count-badge" class="px-2.5 py-0.5 text-xs font-bold bg-amber-100 text-amber-800 rounded-full">0</span>
+        </span>
+        <button
+          id="btn-clear-org-list"
+          type="button"
+          onclick="openConfirmModal('clearList')"
+          class="hidden text-xs font-medium text-slate-400 hover:text-rose-600 transition-colors"
+        >
+          Limpar todos
+        </button>
+      </div>
+
+      <div id="org-participants-list" class="max-h-56 overflow-y-auto pr-1 space-y-2 mb-5">
+        <!-- Preenchido via JS -->
+      </div>
+
+      <!-- Aviso mínimo -->
+      <div id="org-min-warning" class="mb-5 p-3 rounded-2xl bg-amber-50 border border-amber-200/80 flex items-center gap-2.5 text-amber-900 text-xs">
+        <svg class="w-5 h-5 text-amber-600 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+        </svg>
+        <span>Adicione pelo menos <strong>3 participantes</strong> para habilitar a geração dos links e PINs individuais.</span>
+      </div>
+
+      <!-- Botão Gerar -->
+      <button
+        id="btn-generate-links"
+        type="button"
+        onclick="generateGroupDraw()"
+        disabled
+        class="w-full py-4 px-6 rounded-2xl font-display font-bold text-base sm:text-lg text-white bg-gradient-to-r from-rose-600 to-rose-700 hover:from-rose-500 hover:to-rose-600 disabled:from-slate-300 disabled:to-slate-300 disabled:text-slate-500 disabled:cursor-not-allowed shadow-xl shadow-rose-600/20 disabled:shadow-none active:scale-[0.99] transition-all flex items-center justify-center gap-2.5"
+      >
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1"/>
+        </svg>
+        <span>Gerar Sorteio e Links Individuais</span>
+      </button>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- MODO 1B: PAINEL DO ORGANIZADOR - DISTRIBUIÇÃO DE LINKS E PINS         -->
+    <!-- ===================================================================== -->
+    <section id="view-organizer-dashboard" class="hidden space-y-4 animate-pop">
+      <div class="glass-card rounded-3xl p-5 sm:p-8">
+        <div class="flex flex-wrap items-start justify-between gap-3 mb-5">
+          <div>
+            <span class="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-emerald-700 bg-emerald-50 border border-emerald-200 px-3 py-1 rounded-full mb-2">
+              Sorteio Gerado • Sigilo Protegido
+            </span>
+            <h2 id="dash-event-title" class="font-display font-extrabold text-2xl text-slate-900">Amigo Oculto</h2>
+            <p id="dash-event-subtitle" class="text-xs sm:text-sm text-slate-500 mt-0.5">
+              Envie o link exclusivo no WhatsApp de cada participante.
+            </p>
+          </div>
+          <button
+            type="button"
+            onclick="openConfirmModal('newGroup')"
+            class="text-xs font-semibold text-slate-600 hover:text-rose-600 bg-slate-100 hover:bg-rose-50 px-3 py-2 rounded-xl transition-colors"
+          >
+            Novo Grupo
+          </button>
+        </div>
+
+        <!-- Aviso de Sigilo do Organizador -->
+        <div class="p-3.5 rounded-2xl bg-slate-900 text-white mb-5 flex items-center justify-between gap-3">
+          <div class="flex items-center gap-3">
+            <div class="w-9 h-9 rounded-xl bg-amber-500/20 text-amber-400 flex items-center justify-center shrink-0">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21"/>
+              </svg>
+            </div>
+            <div>
+              <p class="text-xs sm:text-sm font-bold">Quem tirou quem está oculto</p>
+              <p class="text-[11px] text-slate-300">Você também pode participar sem spoilers! Abra seu próprio link abaixo.</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Lista de Links Individuais por Participante -->
+        <div id="dash-links-list" class="space-y-3 mb-6">
+          <!-- Cards gerados via JS -->
+        </div>
+
+        <!-- Barra de Ações Secundárias (Modo Sala PIN & Espiar Emergência) -->
+        <div class="pt-4 border-t border-slate-100 flex flex-col sm:flex-row items-center justify-between gap-3">
+          <button
+            type="button"
+            onclick="switchToPinRoomFromDashboard()"
+            class="w-full sm:w-auto px-4 py-2.5 rounded-xl text-xs font-bold text-emerald-800 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 transition-colors flex items-center justify-center gap-1.5"
+          >
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 18h.01M8 21h8a2 2 0 002-2V5a2 2 0 00-2-2H8a2 2 0 00-2 2v14a2 2 0 002 2z"/>
+            </svg>
+            <span>Abrir Sala Compartilhada (Nome + PIN)</span>
+          </button>
+
+          <button
+            type="button"
+            onclick="togglePeekPairs()"
+            class="w-full sm:w-auto px-4 py-2.5 rounded-xl text-xs font-semibold text-slate-500 hover:text-rose-700 hover:bg-rose-50 transition-colors flex items-center justify-center gap-1.5"
+          >
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+              <path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/>
+            </svg>
+            <span id="btn-peek-label">Espiar pares (apenas emergência)</span>
+          </button>
+        </div>
+
+        <!-- Gaveta de Emergência (Oculta por padrão) -->
+        <div id="emergency-pairs-box" class="hidden mt-4 p-4 rounded-2xl bg-rose-50 border border-rose-200">
+          <p class="text-xs font-bold uppercase tracking-wider text-rose-800 mb-2">
+            Tabela de Emergência (Todos os Pares):
+          </p>
+          <div id="emergency-pairs-list" class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- MODO 2: PARTICIPANTE VIA LINK INDIVIDUAL (?p=...)                     -->
+    <!-- ===================================================================== -->
+    <section id="view-participant-link" class="hidden glass-card rounded-3xl p-6 sm:p-9 text-center animate-pop border-2 border-amber-300/70">
+      <div class="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-rose-700 bg-rose-50 border border-rose-200 px-3.5 py-1 rounded-full mb-3">
+        Convite Individual • <span id="plink-event-name">Amigo Oculto</span>
+      </div>
+
+      <h2 class="font-display font-extrabold text-2xl sm:text-3xl text-slate-900 mb-1">
+        Olá, <span id="plink-user-name" class="text-rose-600">Participante</span>!
+      </h2>
+
+      <p id="plink-gift-value" class="hidden text-xs font-semibold text-amber-800 bg-amber-100/80 inline-block px-3 py-1 rounded-full mt-1 mb-3"></p>
+
+      <p class="text-sm text-slate-600 max-w-md mx-auto mb-5">
+        Este acesso é pessoal e intransferível. O sistema garante que você <strong>não tire a si mesmo</strong> e permite apenas <strong>1 sorteio</strong> para o seu nome.
+      </p>
+
+      <!-- Transparência: Participantes Elegíveis (Excluindo o próprio) -->
+      <div class="bg-slate-50 border border-slate-200/90 rounded-2xl p-4 mb-6 max-w-md mx-auto">
+        <p class="text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-2">
+          Opções disponíveis para você sortear (<span id="plink-eligible-count">0</span>):
+        </p>
+        <div id="plink-eligible-list" class="flex flex-wrap justify-center gap-1.5">
+          <!-- Badges dos elegíveis -->
+        </div>
+      </div>
+
+      <!-- ESTADO A: AINDA NÃO SORTEOU -->
+      <div id="plink-state-ready">
+        <button
+          type="button"
+          onclick="runParticipantDrawAnimation('link')"
+          class="w-full max-w-md mx-auto py-4 px-6 rounded-2xl font-display font-bold text-base sm:text-lg text-white bg-gradient-to-r from-rose-600 to-rose-700 hover:from-rose-500 hover:to-rose-600 shadow-xl shadow-rose-600/25 active:scale-[0.98] transition-all flex items-center justify-center gap-2.5"
+        >
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M20 12v10H4V12M2 7h20v5H2V7zm10 0v15"/>
+          </svg>
+          <span>Realizar Meu Sorteio Secreto</span>
+        </button>
+        <p class="text-[11px] text-slate-400 mt-3">
+          Certifique-se de que ninguém está olhando para a sua tela antes de tocar.
+        </p>
+      </div>
+
+      <!-- ESTADO B: ANIMAÇÃO DE ROLETA -->
+      <div id="plink-state-rolling" class="hidden py-6">
+        <p class="text-xs font-bold uppercase tracking-widest text-amber-600 mb-2">Embaralhando opções...</p>
+        <div class="max-w-sm mx-auto py-6 px-4 rounded-2xl bg-slate-900 text-white font-display font-extrabold text-2xl sm:text-3xl shadow-inner border-2 border-amber-400">
+          <span id="plink-roulette-text">...</span>
+        </div>
+      </div>
+
+      <!-- ESTADO C: JÁ SORTEADO (TRAVADO PARA NOVO SORTEIO) -->
+      <div id="plink-state-locked" class="hidden space-y-4">
+        <div class="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-800 bg-emerald-100 px-3 py-1 rounded-full">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/>
+          </svg>
+          <span>Sorteio já realizado para este nome</span>
+        </div>
+
+        <!-- Cartão do Resultado (Pode ser ocultado/mostrado pelo dono do aparelho) -->
+        <div id="plink-result-card" class="max-w-md mx-auto py-7 px-6 rounded-3xl bg-gradient-to-br from-rose-600 via-rose-700 to-rose-900 text-white shadow-2xl shadow-rose-700/30 animate-float">
+          <span class="inline-block text-[11px] font-bold uppercase tracking-widest text-amber-200 bg-white/10 px-3 py-1 rounded-full mb-2">
+            Seu Amigo Oculto é:
+          </span>
+          <p id="plink-target-name" class="font-display font-extrabold text-3xl sm:text-4xl tracking-tight break-words">
+            Nome Sorteado
+          </p>
+          <p id="plink-timestamp" class="text-[11px] text-rose-200/80 mt-3"></p>
+        </div>
+
+        <div class="flex flex-col sm:flex-row gap-2.5 max-w-md mx-auto pt-2">
+          <button
+            type="button"
+            id="btn-toggle-plink-privacy"
+            onclick="togglePlinkResultVisibility()"
+            class="w-full py-3 px-4 rounded-2xl font-semibold text-sm text-slate-700 bg-slate-100 hover:bg-slate-200 transition-colors flex items-center justify-center gap-2"
+          >
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M3 3l18 18"/>
+            </svg>
+            <span id="label-toggle-plink-privacy">Ocultar Resultado da Tela</span>
+          </button>
+        </div>
+
+        <p class="text-xs text-slate-400 max-w-sm mx-auto">
+          Por segurança, não é possível realizar um novo sorteio para <strong id="plink-locked-owner">este nome</strong>.
+        </p>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- MODO 3: SALA COMPARTILHADA COM NOME + PIN DE 4 DÍGITOS                -->
+    <!-- ===================================================================== -->
+    <section id="view-pin-room" class="hidden glass-card rounded-3xl p-5 sm:p-8 animate-pop">
+      <div class="flex items-center justify-between mb-5">
+        <div>
+          <span class="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-amber-800 bg-amber-100 px-3 py-1 rounded-full mb-1.5">
+            Acesso via PIN Individual
+          </span>
+          <h2 id="pin-room-title" class="font-display font-bold text-2xl text-slate-900">Escolha seu Nome</h2>
+        </div>
+      </div>
+
+      <!-- Caso não haja grupo carregado no navegador -->
+      <div id="pin-no-group" class="hidden text-center py-8 px-4 bg-slate-50 rounded-2xl border border-dashed border-slate-200">
+        <p class="text-sm font-semibold text-slate-700 mb-1">Nenhum grupo ativo neste navegador</p>
+        <p class="text-xs text-slate-500 mb-4">
+          Para usar o acesso via PIN neste aparelho, o organizador deve primeiro criar o grupo aqui, ou você pode abrir diretamente o seu link recebido no WhatsApp.
+        </p>
+        <button
+          type="button"
+          onclick="switchToOrganizer()"
+          class="px-5 py-2.5 rounded-xl text-xs font-bold text-white bg-rose-600 hover:bg-rose-700"
+        >
+          Criar Novo Grupo
+        </button>
+      </div>
+
+      <!-- Fluxo 3A: Lista de Nomes (quem já sorteou fica bloqueado) -->
+      <div id="pin-step-select" class="hidden">
+        <p class="text-sm text-slate-600 mb-4">
+          Toque no <strong>seu próprio nome</strong> e digite o PIN de 4 dígitos enviado pelo organizador. Cada nome só pode sortear 1 vez.
+        </p>
+        <div id="pin-participants-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
+      </div>
+
+      <!-- Fluxo 3B: Digitar PIN + Ver Elegíveis -->
+      <div id="pin-step-auth" class="hidden text-center max-w-md mx-auto py-2">
+        <h3 class="font-display font-extrabold text-xl text-slate-900 mb-1">
+          Olá, <span id="pin-selected-name" class="text-rose-600">Nome</span>!
+        </h3>
+        <p class="text-xs text-slate-500 mb-4">
+          Você não poderá tirar a si mesmo. Suas opções elegíveis são:
+        </p>
+
+        <div id="pin-eligible-pills" class="flex flex-wrap justify-center gap-1.5 mb-5 p-3 bg-slate-50 rounded-2xl border border-slate-200"></div>
+
+        <label for="input-pin-code" class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-2">
+          Digite seu PIN de 4 dígitos
+        </label>
+        <input
+          type="tel"
+          id="input-pin-code"
+          maxlength="4"
+          placeholder="••••"
+          class="w-40 mx-auto text-center tracking-[0.5em] font-display font-extrabold text-2xl py-3 px-4 bg-white border-2 border-slate-300 focus:border-rose-500 rounded-2xl focus:outline-none mb-2"
+        />
+        <p id="pin-error-msg" class="hidden text-xs font-semibold text-rose-600 mb-3">PIN incorreto. Verifique com o organizador.</p>
+
+        <div class="flex gap-2.5 mt-4">
+          <button
+            type="button"
+            onclick="cancelPinAuth()"
+            class="w-1/3 py-3.5 rounded-2xl font-semibold text-sm text-slate-600 bg-slate-100 hover:bg-slate-200"
+          >
+            Voltar
+          </button>
+          <button
+            type="button"
+            onclick="verifyPinAndDraw()"
+            class="w-2/3 py-3.5 rounded-2xl font-display font-bold text-sm text-white bg-rose-600 hover:bg-rose-700 shadow-lg shadow-rose-600/20"
+          >
+            Confirmar PIN e Sortear
+          </button>
+        </div>
+      </div>
+
+      <!-- Fluxo 3C: Revelação no Modo PIN -->
+      <div id="pin-step-reveal" class="hidden text-center max-w-md mx-auto py-2">
+        <p class="text-xs font-bold uppercase tracking-wider text-emerald-700 mb-1">Sorteio Concluído</p>
+        <h3 class="font-display font-bold text-lg text-slate-800 mb-4">
+          <span id="pin-reveal-drawer">Nome</span>, seu Amigo Oculto é:
+        </h3>
+
+        <div class="py-7 px-6 rounded-3xl bg-gradient-to-br from-rose-600 to-rose-800 text-white shadow-xl mb-5 animate-float">
+          <p id="pin-reveal-target" class="font-display font-extrabold text-3xl sm:text-4xl break-words">Alvo</p>
+        </div>
+
+        <button
+          type="button"
+          onclick="finishPinTurn()"
+          class="w-full py-4 px-6 rounded-2xl font-display font-bold text-white bg-emerald-600 hover:bg-emerald-700 shadow-lg"
+        >
+          Ocultar e Bloquear Meu Nome
+        </button>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Rodapé -->
+  <footer class="w-full max-w-2xl mx-auto px-4 py-5 text-center text-xs text-slate-400">
+    <p>Amigo Oculto • Links individuais criptografados na URL e trava local de sorteio único.</p>
+  </footer>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL: COLAR LISTA EM LOTE                                            -->
+  <!-- ===================================================================== -->
+  <div id="modal-bulk" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl animate-pop">
+      <div class="flex items-center justify-between mb-3">
+        <h3 class="font-display font-bold text-lg text-slate-900">Colar Lista de Nomes</h3>
+        <button type="button" onclick="toggleBulkModal()" class="text-slate-400 hover:text-slate-600 p-1">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+          </svg>
+        </button>
+      </div>
+      <p class="text-xs text-slate-500 mb-3">
+        Cole os nomes separados por vírgula ou um por linha. Duplicados são ignorados automaticamente.
+      </p>
+      <textarea
+        id="bulk-textarea"
+        rows="5"
+        placeholder="Ana Clara&#10;Bruno Souza&#10;Carla Mendes&#10;Diego Lima"
+        class="w-full p-3.5 bg-slate-50 border border-slate-200 rounded-2xl text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-rose-500/30 focus:border-rose-500 mb-4"
+      ></textarea>
+      <div class="flex justify-end gap-2">
+        <button type="button" onclick="toggleBulkModal()" class="px-4 py-2.5 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100">
+          Cancelar
+        </button>
+        <button type="button" onclick="processBulkInput()" class="px-5 py-2.5 rounded-xl text-sm font-semibold text-white bg-rose-600 hover:bg-rose-700">
+          Adicionar Nomes
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL: CONFIRMAÇÃO SEGURA                                             -->
+  <!-- ===================================================================== -->
+  <div id="modal-confirm" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl animate-pop text-center">
+      <h3 id="confirm-title" class="font-display font-bold text-lg text-slate-900 mb-1.5">Confirmar ação</h3>
+      <p id="confirm-desc" class="text-sm text-slate-600 mb-5">Tem certeza?</p>
+      <div class="flex gap-2.5">
+        <button type="button" onclick="closeConfirmModal()" class="w-1/2 py-3 rounded-xl text-sm font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200">
+          Cancelar
+        </button>
+        <button type="button" id="confirm-exec-btn" class="w-1/2 py-3 rounded-xl text-sm font-bold text-white bg-rose-600 hover:bg-rose-700">
+          Confirmar
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- JAVASCRIPT PRINCIPAL                                                  -->
+  <!-- ===================================================================== -->
+  <script>
+    const ORG_STORAGE_KEY = 'amigo_oculto_org_v2';
+    const PARTICIPANT_LOCK_PREFIX = 'amigo_oculto_lock_v2_';
+
+    // Estado do Organizador / Sala PIN
+    let orgState = {
+      drawId: null,
+      eventName: '',
+      giftValue: '',
+      participants: [], // [{ id, name, pin, targetId, targetName, link }]
+      generated: false,
+      pinDrawnIds: [] // IDs que já sortearam no modo Sala PIN local
+    };
+
+    // Estado do Participante via Link Individual (?p=...)
+    let linkPayload = null;
+    let isPlinkResultHidden = false;
+
+    // Estado da Sala PIN
+    let activeMode = 'organizer'; // 'organizer' | 'pinRoom' | 'participantLink'
+    let pinSelectedParticipantId = null;
+    let pendingConfirmCallback = null;
+
+    // -----------------------------------------------------------------------
+    // INICIALIZAÇÃO
+    // -----------------------------------------------------------------------
+    document.addEventListener('DOMContentLoaded', () => {
+      bindInputListeners();
+
+      // Verifica se a URL contém pacote individual (?p=...)
+      const urlParams = new URLSearchParams(window.location.search);
+      const encodedPacket = urlParams.get('p');
+
+      if (encodedPacket) {
+        const decoded = decodeParticipantPacket(encodedPacket);
+        if (decoded && decoded.d && decoded.u && decoded.t && Array.isArray(decoded.e)) {
+          linkPayload = decoded;
+          activeMode = 'participantLink';
+          render();
+          return;
+        } else {
+          showToast('Link inválido ou corrompido. Abrindo tela inicial.', 'error');
+        }
+      }
+
+      // Caso contrário, carrega estado salvo do organizador (se houver)
+      loadOrgState();
+      render();
+    });
+
+    function bindInputListeners() {
+      const inputName = document.getElementById('input-participant-name');
+      if (inputName) {
+        inputName.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter') {
+            e.preventDefault();
+            handleAddParticipant();
+          }
+        });
+      }
+
+      const inputPin = document.getElementById('input-pin-code');
+      if (inputPin) {
+        inputPin.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter') {
+            e.preventDefault();
+            verifyPinAndDraw();
+          }
+        });
+      }
+    }
+
+    // -----------------------------------------------------------------------
+    // CODIFICAÇÃO / DECODIFICAÇÃO SEGURA (UTF-8 + BASE64URL + OFUSCAÇÃO XOR)
+    // -----------------------------------------------------------------------
+    const CIPHER_SALT = 'AO2026_SEGREDO';
+
+    function xorTransform(str, key) {
+      let out = '';
+      for (let i = 0; i < str.length; i++) {
+        const charCode = str.charCodeAt(i) ^ key.charCodeAt(i % key.length);
+        out += String.fromCharCode(charCode);
+      }
+      return out;
+    }
+
+    function encodeParticipantPacket(obj) {
+      const jsonStr = JSON.stringify(obj);
+      const utf8Bytes = new TextEncoder().encode(jsonStr);
+      let binary = '';
+      utf8Bytes.forEach((b) => (binary += String.fromCharCode(b)));
+      const xored = xorTransform(binary, CIPHER_SALT);
+      return btoa(xored).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    }
+
+    function decodeParticipantPacket(token) {
+      try {
+        let base64 = token.replace(/-/g, '+').replace(/_/g, '/');
+        while (base64.length % 4) base64 += '=';
+        const xored = atob(base64);
+        const binary = xorTransform(xored, CIPHER_SALT);
+        const bytes = new Uint8Array(binary.length);
+        for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+        const jsonStr = new TextDecoder().decode(bytes);
+        return JSON.parse(jsonStr);
+      } catch (e) {
+        return null;
+      }
+    }
+
+    // -----------------------------------------------------------------------
+    // PERSISTÊNCIA LOCAL
+    // -----------------------------------------------------------------------
+    function saveOrgState() {
+      try {
+        localStorage.setItem(ORG_STORAGE_KEY, JSON.stringify(orgState));
+      } catch (e) {
+        console.error(e);
+      }
+    }
+
+    function loadOrgState() {
+      try {
+        const raw = localStorage.getItem(ORG_STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && Array.isArray(parsed.participants)) {
+            orgState = parsed;
+          }
+        }
+      } catch (e) {
+        console.error(e);
+      }
+    }
+
+    function getParticipantLockKey(drawId, participantName) {
+      const normalized = participantName.trim().toLowerCase().replace(/\s+/g, '_');
+      return `${PARTICIPANT_LOCK_PREFIX}${drawId}_${normalized}`;
+    }
+
+    function getParticipantLockRecord(drawId, participantName) {
+      try {
+        const raw = localStorage.getItem(getParticipantLockKey(drawId, participantName));
+        return raw ? JSON.parse(raw) : null;
+      } catch (e) {
+        return null;
+      }
+    }
+
+    function setParticipantLockRecord(drawId, participantName, targetName) {
+      try {
+        const record = {
+          status: 'sorteado',
+          user: participantName,
+          target: targetName,
+          drawnAt: new Date().toLocaleString('pt-BR')
+        };
+        localStorage.setItem(getParticipantLockKey(drawId, participantName), JSON.stringify(record));
+        return record;
+      } catch (e) {
+        return null;
+      }
+    }
+
+    // -----------------------------------------------------------------------
+    // UTILITÁRIOS DE UI & CONFETES
+    // -----------------------------------------------------------------------
+    function escapeHtml(str) {
+      const div = document.createElement('div');
+      div.textContent = str;
+      return div.innerHTML;
+    }
+
+    function normalizeName(str) {
+      return str.trim().replace(/\s+/g, ' ');
+    }
+
+    function showToast(msg, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const el = document.createElement('div');
+      const colors = {
+        info: 'bg-slate-900 text-white border-slate-700',
+        success: 'bg-emerald-700 text-white border-emerald-600',
+        warning: 'bg-amber-600 text-white border-amber-500',
+        error: 'bg-rose-600 text-white border-rose-500'
+      };
+      el.className = `px-4 py-2.5 rounded-2xl shadow-xl border text-xs sm:text-sm font-medium animate-pop pointer-events-auto ${colors[type] || colors.info}`;
+      el.textContent = msg;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transition = 'opacity 0.25s';
+        setTimeout(() => el.remove(), 250);
+      }, 2800);
+    }
+
+    function copyTextToClipboard(text, successMessage = 'Copiado!') {
+      const textarea = document.createElement('textarea');
+      textarea.value = text;
+      textarea.style.position = 'fixed';
+      textarea.style.opacity = '0';
+      document.body.appendChild(textarea);
+      textarea.select();
+      try {
+        document.execCommand('copy');
+        showToast(successMessage, 'success');
+      } catch (err) {
+        showToast('Não foi possível copiar automaticamente.', 'error');
+      }
+      document.body.removeChild(textarea);
+    }
+
+    function launchConfetti() {
+      const canvas = document.getElementById('confetti-canvas');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+
+      const colors = ['#E11D48', '#F59E0B', '#059669', '#FBBF24', '#FB7185'];
+      const particles = Array.from({ length: 90 }, () => ({
+        x: canvas.width * (0.2 + Math.random() * 0.6),
+        y: canvas.height * 0.55,
+        vx: (Math.random() - 0.5) * 14,
+        vy: -Math.random() * 14 - 4,
+        size: Math.random() * 7 + 4,
+        color: colors[Math.floor(Math.random() * colors.length)],
+        rotation: Math.random() * 360,
+        vRot: (Math.random() - 0.5) * 12
+      }));
+
+      let frame = 0;
+      function animate() {
+        frame++;
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        particles.forEach((p) => {
+          p.x += p.vx;
+          p.y += p.vy;
+          p.vy += 0.45; // gravidade
+          p.rotation += p.vRot;
+
+          ctx.save();
+          ctx.translate(p.x, p.y);
+          ctx.rotate((p.rotation * Math.PI) / 180);
+          ctx.fillStyle = p.color;
+          ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.6);
+          ctx.restore();
+        });
+
+        if (frame < 110) {
+          requestAnimationFrame(animate);
+        } else {
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+        }
+      }
+      requestAnimationFrame(animate);
+    }
+
+    // -----------------------------------------------------------------------
+    // MODO 1: LÓGICA DO ORGANIZADOR
+    // -----------------------------------------------------------------------
+    function handleAddParticipant() {
+      const input = document.getElementById('input-participant-name');
+      const raw = input.value;
+      if (!raw.trim()) {
+        input.focus();
+        return;
+      }
+      const names = raw.split(/[,;\n]+/).map(normalizeName).filter(Boolean);
+      addParticipantNames(names);
+      input.value = '';
+      input.focus();
+    }
+
+    function addParticipantNames(namesArray) {
+      let added = 0;
+      let dupes = 0;
+
+      namesArray.forEach((name) => {
+        const clean = normalizeName(name);
+        if (!clean) return;
+        const exists = orgState.participants.some(
+          (p) => p.name.toLowerCase() === clean.toLowerCase()
+        );
+        if (exists) {
+          dupes++;
+        } else {
+          orgState.participants.push({
+            id: 'u_' + Math.random().toString(36).substring(2, 8),
+            name: clean,
+            pin: '',
+            targetId: '',
+            targetName: '',
+            link: ''
+          });
+          added++;
+        }
+      });
+
+      if (added > 0) {
+        saveOrgState();
+        render();
+        showToast(added === 1 ? `${namesArray[0]} adicionado(a)!` : `${added} participantes adicionados!`, 'success');
+      }
+      if (dupes > 0) {
+        showToast(`${dupes} nome(s) duplicado(s) ignorado(s).`, 'warning');
+      }
+    }
+
+    function removeOrgParticipant(id) {
+      orgState.participants = orgState.participants.filter((p) => p.id !== id);
+      saveOrgState();
+      render();
+    }
+
+    function toggleBulkModal() {
+      const modal = document.getElementById('modal-bulk');
+      const textarea = document.getElementById('bulk-textarea');
+      modal.classList.toggle('hidden');
+      if (!modal.classList.contains('hidden')) {
+        textarea.value = '';
+        setTimeout(() => textarea.focus(), 50);
+      }
+    }
+
+    function processBulkInput() {
+      const raw = document.getElementById('bulk-textarea').value;
+      const names = raw.split(/[\n,;]+/).map(normalizeName).filter(Boolean);
+      if (names.length === 0) {
+        showToast('Cole pelo menos um nome.', 'warning');
+        return;
+      }
+      addParticipantNames(names);
+      toggleBulkModal();
+    }
+
+    /**
+     * Algoritmo de Derangement (Permutação sem Ponto Fixo)
+     * Garante 100% que ninguém tire a si mesmo.
+     */
+    function computeDerangement(participants) {
+      const n = participants.length;
+      const indices = participants.map((_, i) => i);
+      let shuffled = [...indices];
+      let valid = false;
+      let tries = 0;
+
+      while (!valid && tries < 500) {
+        tries++;
+        for (let i = n - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+        }
+        valid = indices.every((orig, idx) => orig !== shuffled[idx]);
+      }
+
+      // Fallback Sattolo (ciclo único aleatório, matematicamente livre de pontos fixos)
+      if (!valid) {
+        shuffled = [...indices];
+        for (let i = n - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * i);
+          [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+        }
+      }
+
+      return shuffled;
+    }
+
+    function generateUniquePins(count) {
+      const pins = new Set();
+      while (pins.size < count) {
+        const pin = String(Math.floor(1000 + Math.random() * 9000));
+        pins.add(pin);
+      }
+      return Array.from(pins);
+    }
+
+    function generateGroupDraw() {
+      if (orgState.participants.length < 3) {
+        showToast('Adicione pelo menos 3 participantes.', 'warning');
+        return;
+      }
+
+      const eventInput = document.getElementById('input-event-name').value.trim();
+      const giftInput = document.getElementById('input-gift-value').value.trim();
+
+      const drawId = 'grp_' + Date.now().toString(36) + Math.random().toString(36).substring(2, 5);
+      const eventName = eventInput || 'Amigo Oculto';
+      const derangementMap = computeDerangement(orgState.participants);
+      const pins = generateUniquePins(orgState.participants.length);
+
+      const baseUrl = window.location.origin + window.location.pathname;
+
+      orgState.drawId = drawId;
+      orgState.eventName = eventName;
+      orgState.giftValue = giftInput;
+      orgState.pinDrawnIds = [];
+      orgState.generated = true;
+
+      orgState.participants = orgState.participants.map((person, idx) => {
+        const targetPerson = orgState.participants[derangementMap[idx]];
+        // Lista de nomes elegíveis para esta pessoa (todos exceto ela mesma)
+        const eligibleNames = orgState.participants
+          .filter((other) => other.id !== person.id)
+          .map((other) => other.name);
+
+        const packet = {
+          d: drawId,
+          g: eventName,
+          v: giftInput,
+          u: person.name,
+          t: targetPerson.name,
+          e: eligibleNames
+        };
+
+        const token = encodeParticipantPacket(packet);
+        const personalLink = `${baseUrl}?p=${token}`;
+
+        return {
+          ...person,
+          pin: pins[idx],
+          targetId: targetPerson.id,
+          targetName: targetPerson.name,
+          link: personalLink
+        };
+      });
+
+      saveOrgState();
+      render();
+      showToast('Sorteio e links individuais gerados com sucesso!', 'success');
+    }
+
+    function shareParticipantWhatsApp(participantId) {
+      const person = orgState.participants.find((p) => p.id === participantId);
+      if (!person) return;
+
+      const valueLine = orgState.giftValue ? `\n💰 *Valor sugerido:* ${orgState.giftValue}` : '';
+      const message =
+        `🎁 *${orgState.eventName}* 🎁\n\n` +
+        `Olá, *${person.name}*! Chegou a hora do nosso Amigo Oculto.${valueLine}\n\n` +
+        `👉 Acesse o seu link exclusivo abaixo no seu celular para realizar o seu sorteio secreto (uso único e sigiloso):\n` +
+        `${person.link}\n\n` +
+        `🔑 _Caso precise entrar pelo PIN na sala compartilhada, seu PIN é:_ *${person.pin}*`;
+
+      const waUrl = `https://api.whatsapp.com/send?text=${encodeURIComponent(message)}`;
+      window.open(waUrl, '_blank', 'noopener,noreferrer');
+    }
+
+    function copyParticipantLink(participantId) {
+      const person = orgState.participants.find((p) => p.id === participantId);
+      if (!person) return;
+      copyTextToClipboard(person.link, `Link de ${person.name} copiado!`);
+    }
+
+    function togglePeekPairs() {
+      const box = document.getElementById('emergency-pairs-box');
+      const label = document.getElementById('btn-peek-label');
+      if (box.classList.contains('hidden')) {
+        openConfirmModal('peekPairs');
+      } else {
+        box.classList.add('hidden');
+        label.textContent = 'Espiar pares (apenas emergência)';
+      }
+    }
+
+    // -----------------------------------------------------------------------
+    // MODO 2: PARTICIPANTE VIA LINK INDIVIDUAL (?p=...)
+    // -----------------------------------------------------------------------
+    function runParticipantDrawAnimation(mode) {
+      if (mode === 'link' && linkPayload) {
+        const existingLock = getParticipantLockRecord(linkPayload.d, linkPayload.u);
+        if (existingLock) {
+          renderParticipantLinkView();
+          return;
+        }
+
+        document.getElementById('plink-state-ready').classList.add('hidden');
+        document.getElementById('plink-state-rolling').classList.remove('hidden');
+
+        const rouletteEl = document.getElementById('plink-roulette-text');
+        const candidates = linkPayload.e;
+        let ticks = 0;
+        const maxTicks = 22;
+
+        const interval = setInterval(() => {
+          ticks++;
+          const randomName = candidates[ticks % candidates.length];
+          rouletteEl.textContent = randomName;
+
+          if (ticks >= maxTicks) {
+            clearInterval(interval);
+            // Registra trava definitiva de uso único para este nome neste grupo
+            setParticipantLockRecord(linkPayload.d, linkPayload.u, linkPayload.t);
+            isPlinkResultHidden = false;
+            renderParticipantLinkView();
+            launchConfetti();
+          }
+        }, 75);
+      }
+    }
+
+    function togglePlinkResultVisibility() {
+      isPlinkResultHidden = !isPlinkResultHidden;
+      const card = document.getElementById('plink-result-card');
+      const label = document.getElementById('label-toggle-plink-privacy');
+
+      if (isPlinkResultHidden) {
+        card.classList.add('hidden');
+        label.textContent = 'Mostrar Meu Amigo Oculto Novamente';
+      } else {
+        card.classList.remove('hidden');
+        label.textContent = 'Ocultar Resultado da Tela';
+      }
+    }
+
+    // -----------------------------------------------------------------------
+    // MODO 3: SALA COMPARTILHADA COM NOME + PIN DE 4 DÍGITOS
+    // -----------------------------------------------------------------------
+    function toggleOrganizerPinMode() {
+      if (activeMode === 'participantLink') return;
+      activeMode = activeMode === 'pinRoom' ? 'organizer' : 'pinRoom';
+      pinSelectedParticipantId = null;
+      render();
+    }
+
+    function switchToPinRoomFromDashboard() {
+      activeMode = 'pinRoom';
+      pinSelectedParticipantId = null;
+      render();
+    }
+
+    function switchToOrganizer() {
+      activeMode = 'organizer';
+      pinSelectedParticipantId = null;
+      render();
+    }
+
+    function selectPinParticipant(id) {
+      if (orgState.pinDrawnIds.includes(id)) {
+        showToast('Este participante já realizou seu único sorteio.', 'warning');
+        return;
+      }
+      pinSelectedParticipantId = id;
+      document.getElementById('input-pin-code').value = '';
+      document.getElementById('pin-error-msg').classList.add('hidden');
+      renderPinRoomView();
+      setTimeout(() => document.getElementById('input-pin-code').focus(), 60);
+    }
+
+    function cancelPinAuth() {
+      pinSelectedParticipantId = null;
+      renderPinRoomView();
+    }
+
+    function verifyPinAndDraw() {
+      const person = orgState.participants.find((p) => p.id === pinSelectedParticipantId);
+      if (!person) return;
+
+      const typedPin = document.getElementById('input-pin-code').value.trim();
+      const errorEl = document.getElementById('pin-error-msg');
+
+      if (typedPin !== person.pin) {
+        errorEl.classList.remove('hidden');
+        document.getElementById('input-pin-code').value = '';
+        document.getElementById('input-pin-code').focus();
+        return;
+      }
+
+      errorEl.classList.add('hidden');
+
+      // Marca como sorteado na sala PIN e também no lock local do participante
+      if (!orgState.pinDrawnIds.includes(person.id)) {
+        orgState.pinDrawnIds.push(person.id);
+      }
+      setParticipantLockRecord(orgState.drawId, person.name, person.targetName);
+      saveOrgState();
+
+      // Mostra tela de revelação
+      document.getElementById('pin-step-auth').classList.add('hidden');
+      document.getElementById('pin-step-reveal').classList.remove('hidden');
+      document.getElementById('pin-reveal-drawer').textContent = person.name;
+      document.getElementById('pin-reveal-target').textContent = person.targetName;
+      launchConfetti();
+    }
+
+    function finishPinTurn() {
+      pinSelectedParticipantId = null;
+      renderPinRoomView();
+      showToast('Resultado ocultado e nome bloqueado!', 'success');
+    }
+
+    // -----------------------------------------------------------------------
+    // MODAIS DE CONFIRMAÇÃO
+    // -----------------------------------------------------------------------
+    function openConfirmModal(type) {
+      const modal = document.getElementById('modal-confirm');
+      const title = document.getElementById('confirm-title');
+      const desc = document.getElementById('confirm-desc');
+      const execBtn = document.getElementById('confirm-exec-btn');
+
+      if (type === 'clearList') {
+        title.textContent = 'Limpar todos os nomes?';
+        desc.textContent = 'Todos os participantes adicionados serão removidos.';
+        pendingConfirmCallback = () => {
+          orgState.participants = [];
+          saveOrgState();
+          render();
+        };
+      } else if (type === 'newGroup') {
+        title.textContent = 'Criar um novo grupo?';
+        desc.textContent = 'Isso encerrará o painel do sorteio atual neste navegador.';
+        pendingConfirmCallback = () => {
+          orgState.generated = false;
+          orgState.drawId = null;
+          orgState.pinDrawnIds = [];
+          saveOrgState();
+          render();
+        };
+      } else if (type === 'peekPairs') {
+        title.textContent = 'Espiar pares secretos?';
+        desc.textContent = 'Atenção: isso revelará quem tirou quem na tela. Use apenas em caso de emergência se alguém perder o link.';
+        pendingConfirmCallback = () => {
+          document.getElementById('emergency-pairs-box').classList.remove('hidden');
+          document.getElementById('btn-peek-label').textContent = 'Ocultar pares';
+        };
+      }
+
+      execBtn.onclick = () => {
+        if (pendingConfirmCallback) pendingConfirmCallback();
+        closeConfirmModal();
+      };
+      modal.classList.remove('hidden');
+    }
+
+    function closeConfirmModal() {
+      document.getElementById('modal-confirm').classList.add('hidden');
+      pendingConfirmCallback = null;
+    }
+
+    // -----------------------------------------------------------------------
+    // RENDERIZAÇÃO CENTRAL
+    // -----------------------------------------------------------------------
+    function render() {
+      const viewOrgSetup = document.getElementById('view-organizer-setup');
+      const viewOrgDash = document.getElementById('view-organizer-dashboard');
+      const viewPlink = document.getElementById('view-participant-link');
+      const viewPinRoom = document.getElementById('view-pin-room');
+      const headerActions = document.getElementById('header-actions');
+      const switchLabel = document.getElementById('btn-switch-mode-label');
+
+      viewOrgSetup.classList.add('hidden');
+      viewOrgDash.classList.add('hidden');
+      viewPlink.classList.add('hidden');
+      viewPinRoom.classList.add('hidden');
+
+      if (activeMode === 'participantLink' && linkPayload) {
+        headerActions.classList.add('hidden');
+        viewPlink.classList.remove('hidden');
+        renderParticipantLinkView();
+        return;
+      }
+
+      headerActions.classList.remove('hidden');
+      switchLabel.textContent = activeMode === 'pinRoom' ? 'Modo Organizador' : 'Entrar com PIN';
+
+      if (activeMode === 'pinRoom') {
+        viewPinRoom.classList.remove('hidden');
+        renderPinRoomView();
+      } else {
+        if (orgState.generated) {
+          viewOrgDash.classList.remove('hidden');
+          renderOrganizerDashboard();
+        } else {
+          viewOrgSetup.classList.remove('hidden');
+          renderOrganizerSetup();
+        }
+      }
+    }
+
+    function renderOrganizerSetup() {
+      const listEl = document.getElementById('org-participants-list');
+      const badgeEl = document.getElementById('org-count-badge');
+      const clearBtn = document.getElementById('btn-clear-org-list');
+      const minWarn = document.getElementById('org-min-warning');
+      const genBtn = document.getElementById('btn-generate-links');
+
+      const total = orgState.participants.length;
+      badgeEl.textContent = total;
+      clearBtn.classList.toggle('hidden', total === 0);
+      minWarn.classList.toggle('hidden', total >= 3);
+      genBtn.disabled = total < 3;
+
+      if (total === 0) {
+        listEl.innerHTML = `
+          <div class="text-center py-7 px-4 border-2 border-dashed border-slate-200 rounded-2xl text-slate-400">
+            <p class="text-sm font-medium text-slate-500">Nenhum participante cadastrado</p>
+            <p class="text-xs mt-0.5">Adicione pelo menos 3 nomes acima.</p>
+          </div>
+        `;
+        return;
+      }
+
+      listEl.innerHTML = orgState.participants
+        .map(
+          (p, i) => `
+          <div class="flex items-center justify-between p-3 bg-white border border-slate-200 rounded-2xl shadow-2xs">
+            <div class="flex items-center gap-3 min-w-0">
+              <span class="w-8 h-8 rounded-xl bg-rose-100 text-rose-700 font-display font-bold text-sm flex items-center justify-center shrink-0">
+                ${escapeHtml(p.name.charAt(0).toUpperCase())}
+              </span>
+              <span class="font-medium text-slate-800 truncate">${escapeHtml(p.name)}</span>
+              <span class="text-xs text-slate-400">#${i + 1}</span>
+            </div>
+            <button
+              type="button"
+              onclick="removeOrgParticipant('${p.id}')"
+              class="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors"
+              title="Remover"
+            >
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+              </svg>
+            </button>
+          </div>
+        `
+        )
+        .join('');
+    }
+
+    function renderOrganizerDashboard() {
+      document.getElementById('dash-event-title').textContent = orgState.eventName;
+      document.getElementById('dash-event-subtitle').textContent = orgState.giftValue
+        ? `Valor sugerido: ${orgState.giftValue} • Envie o link individual abaixo`
+        : 'Envie o link exclusivo no WhatsApp de cada participante.';
+
+      const listEl = document.getElementById('dash-links-list');
+      listEl.innerHTML = orgState.participants
+        .map(
+          (p) => `
+          <div class="p-3.5 sm:p-4 bg-white border border-slate-200 rounded-2xl shadow-2xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="flex items-center gap-3 min-w-0">
+              <span class="w-10 h-10 rounded-xl bg-gradient-to-br from-rose-600 to-rose-700 text-white font-display font-bold text-base flex items-center justify-center shrink-0">
+                ${escapeHtml(p.name.charAt(0).toUpperCase())}
+              </span>
+              <div class="min-w-0">
+                <p class="font-bold text-slate-900 truncate">${escapeHtml(p.name)}</p>
+                <p class="text-xs text-slate-500">
+                  PIN Individual: <span class="font-mono font-bold text-slate-800 bg-slate-100 px-1.5 py-0.5 rounded">${p.pin}</span>
+                </p>
+              </div>
+            </div>
+
+            <div class="flex items-center gap-2 shrink-0">
+              <button
+                type="button"
+                onclick="copyParticipantLink('${p.id}')"
+                class="flex-1 sm:flex-initial px-3.5 py-2.5 rounded-xl text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 transition-colors flex items-center justify-center gap-1.5"
+              >
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/>
+                </svg>
+                <span>Copiar Link</span>
+              </button>
+              <button
+                type="button"
+                onclick="shareParticipantWhatsApp('${p.id}')"
+                class="flex-1 sm:flex-initial px-4 py-2.5 rounded-xl text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 shadow-sm transition-colors flex items-center justify-center gap-1.5"
+              >
+                <svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 24 24">
+                  <path d="M12.031 6.172c-3.181 0-5.767 2.586-5.768 5.766-.001 1.298.38 2.27 1.019 3.287l-.582 2.128 2.182-.573c.978.58 1.911.928 3.145.929 3.178 0 5.767-2.587 5.768-5.766.001-3.187-2.575-5.77-5.764-5.771zm3.392 8.244c-.144.405-.837.774-1.17.824-.299.045-.677.063-1.092-.069-.252-.08-.575-.187-.988-.365-1.739-.751-2.874-2.502-2.961-2.617-.087-.116-.708-.94-.708-1.793s.448-1.273.607-1.446c.159-.173.346-.217.462-.217l.332.006c.106.005.249-.04.39.298.144.347.491 1.2.534 1.287.043.087.072.188.014.304-.058.116-.087.188-.173.289l-.26.304c-.087.086-.177.18-.076.354.101.174.449.741.964 1.201.662.591 1.221.774 1.394.86s.274.072.376-.043c.101-.116.433-.506.549-.68.116-.173.231-.145.39-.087s1.011.477 1.184.564.289.13.332.202c.045.072.045.419-.1.824z"/>
+                </svg>
+                <span>WhatsApp</span>
+              </button>
+            </div>
+          </div>
+        `
+        )
+        .join('');
+
+      // Preenche lista de emergência (permanece oculta até confirmação)
+      const emergencyList = document.getElementById('emergency-pairs-list');
+      emergencyList.innerHTML = orgState.participants
+        .map(
+          (p) => `
+          <div class="p-2 bg-white rounded-xl border border-rose-200 flex items-center justify-between">
+            <span class="font-semibold text-slate-800">${escapeHtml(p.name)}</span>
+            <span class="text-rose-700 font-bold">→ ${escapeHtml(p.targetName)}</span>
+          </div>
+        `
+        )
+        .join('');
+    }
+
+    function renderParticipantLinkView() {
+      if (!linkPayload) return;
+
+      document.getElementById('plink-event-name').textContent = linkPayload.g || 'Amigo Oculto';
+      document.getElementById('plink-user-name').textContent = linkPayload.u;
+
+      const giftEl = document.getElementById('plink-gift-value');
+      if (linkPayload.v) {
+        giftEl.textContent = `Valor sugerido: ${linkPayload.v}`;
+        giftEl.classList.remove('hidden');
+      } else {
+        giftEl.classList.add('hidden');
+      }
+
+      // Renderiza explicitamente apenas os participantes elegíveis (sem o próprio nome)
+      document.getElementById('plink-eligible-count').textContent = linkPayload.e.length;
+      document.getElementById('plink-eligible-list').innerHTML = linkPayload.e
+        .map(
+          (name) => `
+          <span class="px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-xs font-medium text-slate-700">
+            ${escapeHtml(name)}
+          </span>
+        `
+        )
+        .join('');
+
+      const lockRecord = getParticipantLockRecord(linkPayload.d, linkPayload.u);
+      const stateReady = document.getElementById('plink-state-ready');
+      const stateRolling = document.getElementById('plink-state-rolling');
+      const stateLocked = document.getElementById('plink-state-locked');
+
+      stateReady.classList.add('hidden');
+      stateRolling.classList.add('hidden');
+      stateLocked.classList.add('hidden');
+
+      if (lockRecord) {
+        // Já realizou o único sorteio permitido para este nome
+        stateLocked.classList.remove('hidden');
+        document.getElementById('plink-target-name').textContent = lockRecord.target;
+        document.getElementById('plink-timestamp').textContent = `Sorteado em ${lockRecord.drawnAt}`;
+        document.getElementById('plink-locked-owner').textContent = linkPayload.u;
+      } else {
+        stateReady.classList.remove('hidden');
+      }
+    }
+
+    function renderPinRoomView() {
+      const noGroupEl = document.getElementById('pin-no-group');
+      const stepSelect = document.getElementById('pin-step-select');
+      const stepAuth = document.getElementById('pin-step-auth');
+      const stepReveal = document.getElementById('pin-step-reveal');
+
+      noGroupEl.classList.add('hidden');
+      stepSelect.classList.add('hidden');
+      stepAuth.classList.add('hidden');
+      stepReveal.classList.add('hidden');
+
+      if (!orgState.generated || orgState.participants.length < 3) {
+        document.getElementById('pin-room-title').textContent = 'Sala Compartilhada (PIN)';
+        noGroupEl.classList.remove('hidden');
+        return;
+      }
+
+      document.getElementById('pin-room-title').textContent = orgState.eventName;
+
+      if (!pinSelectedParticipantId) {
+        stepSelect.classList.remove('hidden');
+        const grid = document.getElementById('pin-participants-grid');
+        grid.innerHTML = orgState.participants
+          .map((p) => {
+            const isLocked =
+              orgState.pinDrawnIds.includes(p.id) ||
+              Boolean(getParticipantLockRecord(orgState.drawId, p.name));
+
+            if (isLocked) {
+              return `
+                <div class="p-3.5 rounded-2xl bg-slate-100 border border-slate-200 opacity-60 flex items-center justify-between select-none">
+                  <div>
+                    <p class="font-semibold text-slate-500 line-through">${escapeHtml(p.name)}</p>
+                    <p class="text-[11px] text-emerald-700 font-medium">✓ Sorteio único concluído</p>
+                  </div>
+                  <span class="text-xs font-bold text-slate-400">BLOQUEADO</span>
+                </div>
+              `;
+            }
+
+            return `
+              <button
+                type="button"
+                onclick="selectPinParticipant('${p.id}')"
+                class="p-3.5 rounded-2xl bg-white hover:bg-rose-50 border-2 border-slate-200 hover:border-rose-400 text-left transition-all flex items-center justify-between shadow-2xs"
+              >
+                <div>
+                  <p class="font-bold text-slate-900">${escapeHtml(p.name)}</p>
+                  <p class="text-[11px] text-slate-500">Toque e digite seu PIN</p>
+                </div>
+                <span class="text-xs font-bold text-rose-600 bg-rose-50 px-2.5 py-1 rounded-lg">Entrar →</span>
+              </button>
+            `;
+          })
+          .join('');
+      } else {
+        const person = orgState.participants.find((p) => p.id === pinSelectedParticipantId);
+        if (!person) return;
+
+        stepAuth.classList.remove('hidden');
+        document.getElementById('pin-selected-name').textContent = person.name;
+
+        const eligible = orgState.participants.filter((other) => other.id !== person.id);
+        document.getElementById('pin-eligible-pills').innerHTML = eligible
+          .map(
+            (e) => `
+            <span class="px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-xs font-medium text-slate-700">
+              ${escapeHtml(e.name)}
+            </span>
+          `
+          )
+          .join('');
+      }
+    }
+  </script>
+</body>
+</html>
